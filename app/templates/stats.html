@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr %}
+{% block title %}Stats · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Statistics</h1>
+  <div class="muted small">{{ net.name }} · <span class="mono">{{ net.chain_id }}</span></div>
+</section>
+
+{% if not stats.available %}
+  <section class="card center">
+    <p class="muted">Stats will appear once the indexer has captured data for this network. Give it a minute.</p>
+  </section>
+{% else %}
+
+<div class="hero-stats" style="margin-bottom:18px">
+  <div class="stat">
+    <div class="stat-label">Indexed height</div>
+    <div class="stat-value">{{ "{:,}".format(stats.state.indexed_height) }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Tip height</div>
+    <div class="stat-value">{{ "{:,}".format(stats.state.tip_height) }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Blocks indexed</div>
+    <div class="stat-value">{{ "{:,}".format(stats.totals.blocks_indexed) }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Txs indexed</div>
+    <div class="stat-value">{{ "{:,}".format(stats.totals.txs_indexed) }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Active validators</div>
+    <div class="stat-value">{{ stats.totals.active_validators }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Avg block time</div>
+    <div class="stat-value">{% if stats.avg_block_seconds %}{{ stats.avg_block_seconds | round(2) }}s{% else %}—{% endif %}</div>
+  </div>
+</div>
+
+{% if stats.daily %}
+<section class="card">
+  <h2 class="card-title">Daily breakdown</h2>
+  <table class="tbl">
+    <thead><tr><th>Day</th><th class="right">Blocks</th><th class="right">Transactions</th><th class="right">Avg tx / block</th></tr></thead>
+    <tbody>
+      {% for d in stats.daily | reverse %}
+      <tr>
+        <td class="mono small">{{ d.day.strftime('%Y-%m-%d') if d.day.strftime is defined else d.day }}</td>
+        <td class="right mono">{{ "{:,}".format(d.blocks) }}</td>
+        <td class="right mono">{{ "{:,}".format(d.txs) }}</td>
+        <td class="right muted small">{% if d.blocks %}{{ (d.txs / d.blocks) | round(2) }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Top callers</h2>
+    {% if stats.top_callers %}
+    <table class="tbl">
+      <thead><tr><th>Address</th><th>Txs</th></tr></thead>
+      <tbody>
+      {% for r in stats.top_callers %}
+      <tr>
+        <td>{{ addr(r.caller, net_id=net.id) }}</td>
+        <td>{{ r.n }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="muted center small">no tx callers indexed yet</div>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Top realms called</h2>
+    {% if stats.top_realms %}
+    <table class="tbl">
+      <thead><tr><th>Realm</th><th>Txs</th></tr></thead>
+      <tbody>
+      {% for r in stats.top_realms %}
+      <tr>
+        <td class="mono small"><a href="/{{ net.id }}/realms/{{ r.pkg_path }}">{{ r.pkg_path }}</a></td>
+        <td>{{ r.n }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="muted center small">no realm calls indexed yet</div>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2 class="card-title">Top functions</h2>
+  {% if stats.top_funcs %}
+  <table class="tbl">
+    <thead><tr><th>Realm</th><th>Function</th><th>Calls</th></tr></thead>
+    <tbody>
+    {% for r in stats.top_funcs %}
+    <tr>
+      <td class="mono small"><a href="/{{ net.id }}/realms/{{ r.pkg_path }}">{{ r.pkg_path }}</a></td>
+      <td class="mono small">{{ r.func }}</td>
+      <td>{{ r.n }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center small">no function calls indexed yet</div>{% endif %}
+</section>
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Consensus · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Consensus</h1>
+  <div class="muted small">live round state · refreshes every second</div>
+</section>
+
+<div id="consensus" data-net="{{ net.id }}">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Round state · <span class="mono" id="csChain">{{ net.chain_id }}</span></div>
+      <h1>
+        Block <span id="csHeight">—</span>
+        <span class="muted">·</span>
+        Round <span id="csRound" class="mono">—</span>
+      </h1>
+      <div class="small">
+        <span id="csStep" class="pill blue small">—</span>
+        <span class="muted" id="csStartTime"></span>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-label">Validators</div><div class="stat-value" id="csValCount">—</div></div>
+      <div class="stat"><div class="stat-label">Signed last</div><div class="stat-value" id="csSignedLast">—</div></div>
+      <div class="stat"><div class="stat-label">Voting power</div><div class="stat-value" id="csTotalPower">—</div></div>
+      <div class="stat"><div class="stat-label">Refresh</div><div class="stat-value mono small" id="csRefresh">1s</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Validator participation</h2>
+      <span class="muted small">PV = prevote · PC = precommit · LC = last commit · 200-block %</span>
+    </div>
+    <div id="csVotesNote" class="muted small" style="margin-bottom:8px" hidden>
+      The configured RPC is stripping per-round vote data, so prevote /
+      precommit columns will stay empty. The last-commit column is sourced
+      from the indexer DB and updates each block.
+    </div>
+    <div id="csGrid" class="cs-grid"></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary class="muted small">raw round_state JSON</summary>
+      <pre class="code" id="csRaw">…</pre>
+    </details>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const root = document.getElementById('consensus');
+  const netId = root.dataset.net;
+  const $ = (id) => document.getElementById(id);
+
+  const shortAddr = (a) => (!a ? '' : (a.length > 10 ? `${a.slice(0,6)}…${a.slice(-4)}` : a));
+
+  let stop = false;
+  document.addEventListener('visibilitychange', () => {
+    stop = document.hidden;
+    if (!stop) tick();
+  });
+
+  const stateClass = (state) => {
+    if (state === 'signed' || state === true) return 'ok';
+    if (state === 'nil'    || state === false) return 'miss';
+    return 'pending';
+  };
+  const renderGrid = (validators, proposer) => {
+    const grid = $('csGrid');
+    grid.innerHTML = '';
+    for (const v of validators) {
+      const cell = document.createElement('div');
+      cell.className = 'cs-cell';
+      if (v.address === proposer) cell.classList.add('cs-proposer');
+      const lcState = v.signed_last === true ? 'signed' : v.signed_last === false ? 'nil' : null;
+      cell.title = `${v.moniker ? v.moniker + ' · ' : ''}${v.address}\n` +
+                   `prevote:   ${v.prevote   ?? 'pending'}\n` +
+                   `precommit: ${v.precommit ?? 'pending'}\n` +
+                   `last commit: ${lcState ?? 'pending'}\n` +
+                   `recent: ${v.recent_signed}/${v.recent_checked} (${v.recent_pct ?? '—'}%)`;
+      cell.innerHTML =
+        `<div class="cs-bars">` +
+          `<div class="cs-bar cs-${stateClass(v.prevote)}" data-label="PV"></div>` +
+          `<div class="cs-bar cs-${stateClass(v.precommit)}" data-label="PC"></div>` +
+        `</div>` +
+        `<div class="cs-info">` +
+          `<div class="cs-name">${v.moniker ? escapeHtml(v.moniker) : '<span class="mono">' + shortAddr(v.address) + '</span>'}` +
+            (v.address === proposer ? ' <span class="pill blue small">proposer</span>' : '') +
+          `</div>` +
+          `<div class="cs-meta mono small">` +
+            `vp ${v.voting_power} · last ${stateClass(lcState) === 'pending' ? '—' : (stateClass(lcState) === 'ok' ? '✓' : '✗')}` +
+            ` · ${v.recent_pct === null ? '—' : v.recent_pct + '%'}` +
+          `</div>` +
+        `</div>`;
+      cell.addEventListener('click', () => location.href = `/${netId}/validators/${v.address}`);
+      grid.appendChild(cell);
+    }
+  };
+  const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const tick = async () => {
+    if (stop) return;
+    try {
+      const r = await fetch(`/api/${netId}/consensus`, { cache: 'no-store' });
+      const j = await r.json();
+      if (j.available) {
+        $('csHeight').textContent = Number(j.height).toLocaleString();
+        $('csRound').textContent = j.round;
+        $('csStep').textContent = `${j.step} · ${j.step_label}`;
+        $('csStartTime').textContent = j.start_time ? `started ${new Date(j.start_time).toLocaleTimeString()}` : '';
+        $('csValCount').textContent = j.validators.length;
+        const signed = j.validators.filter(v => v.signed_last === true).length;
+        $('csSignedLast').textContent = `${signed}/${j.validators.length}`;
+        const total = j.validators.reduce((s, v) => s + (v.voting_power || 0), 0);
+        $('csTotalPower').textContent = total.toLocaleString();
+        $('csVotesNote').hidden = !!j.votes_visible;
+        renderGrid(j.validators, j.proposer);
+        $('csRaw').textContent = JSON.stringify(j, null, 2);
+      } else {
+        $('csStep').textContent = 'unavailable';
+      }
+    } catch (e) { /* swallow */ }
+    if (!stop) setTimeout(tick, 1000);
+  };
+  tick();
+})();
+</script>
+{% endblock %}

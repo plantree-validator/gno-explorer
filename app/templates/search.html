@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Not found · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="card center">
+  <h1>No match for <span class="mono">{{ q }}</span></h1>
+  <p class="muted">Try a block height, a 64-character tx hash, a <code>{{ net.bech32_prefix }}1…</code> address, or a realm path starting with <code>gno.land/</code>.</p>
+</section>
+{% endblock %}

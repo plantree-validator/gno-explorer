@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ pkg_path }} · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="eyebrow muted">Realm</div>
+  <h1 class="mono break">{{ pkg_path }}</h1>
+</section>
+
+{% if render_out %}
+<section class="card">
+  <div class="card-head">
+    <h2>Rendered output</h2>
+    <form method="get" class="filter-row">
+      <label class="muted small">Path</label>
+      <input name="render" value="{{ render }}" class="mono" placeholder="e.g. /inner/path">
+      <button class="btn" type="submit">Render</button>
+    </form>
+  </div>
+  <div class="rendered markdown">{{ render_out | md(net.id) | safe }}</div>
+</section>
+{% elif render is defined %}
+<section class="card">
+  <div class="card-head">
+    <h2>Render</h2>
+    <form method="get" class="filter-row">
+      <label class="muted small">Path</label>
+      <input name="render" value="{{ render }}" class="mono" placeholder="">
+      <button class="btn" type="submit">Render</button>
+    </form>
+  </div>
+  <div class="muted center small">this realm has no Render() output{% if render %} for path <code>{{ render }}</code>{% endif %}</div>
+</section>
+{% endif %}
+
+{% if callable_funcs %}
+  {% set query_funcs = callable_funcs | selectattr('kind', 'equalto', 'query') | list %}
+  {% set call_funcs  = callable_funcs | selectattr('kind', 'equalto', 'call')  | list %}
+
+{% if query_funcs %}
+<section class="card">
+  <div class="card-head">
+    <h2>Query (read-only)</h2>
+    <span class="muted small">non-crossing functions · no tx, no wallet needed</span>
+  </div>
+  <div class="call-list query-list" data-net="{{ net.id }}" data-realm="{{ pkg_path }}">
+    {% for f in query_funcs %}
+    <details class="call-func query-func">
+      <summary>
+        <span class="mono">{{ f.name }}</span><!--
+        --><span class="muted small">({% for p in f.params %}{{ p.name }} {{ p.type }}{% if not loop.last %}, {% endif %}{% endfor %}){% if f.returns %} → <span class="mono small">{{ f.returns | join(', ') }}</span>{% endif %}</span>
+      </summary>
+      <form class="call-form query-form" data-func="{{ f.name }}"
+            data-types="{% for p in f.params %}{{ p.type }}{% if not loop.last %},{% endif %}{% endfor %}">
+        {% for p in f.params %}
+        <label class="call-field">
+          <span class="muted small">{{ p.name }} <code>{{ p.type }}</code></span>
+          {% if p.is_bool %}
+            <select name="{{ p.name }}">
+              <option value="true">true</option>
+              <option value="false" selected>false</option>
+            </select>
+          {% else %}
+            <input type="{{ 'number' if p.input_kind == 'number' else 'text' }}" name="{{ p.name }}" autocomplete="off" placeholder="{{ p.type }}">
+          {% endif %}
+        </label>
+        {% endfor %}
+        <div class="call-actions">
+          <button class="btn call-submit" type="submit">Query →</button>
+          <span class="call-status small muted"></span>
+        </div>
+        <pre class="call-result code" hidden></pre>
+      </form>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if call_funcs %}
+<section class="card">
+  <div class="card-head">
+    <h2>Call functions (state-changing)</h2>
+    <span class="muted small">signs a tx via Adena</span>
+  </div>
+  <div class="call-list"
+       data-net="{{ net.id }}"
+       data-chain="{{ net.chain_id }}"
+       data-realm="{{ pkg_path }}">
+    {% for f in call_funcs %}
+    <details class="call-func">
+      <summary>
+        <span class="mono">{{ f.name }}</span><!--
+        --><span class="muted small">({% for p in f.params %}{{ p.name }} {{ p.type }}{% if not loop.last %}, {% endif %}{% endfor %})</span>
+      </summary>
+      <form class="call-form" data-func="{{ f.name }}">
+        {% for p in f.params %}
+        <label class="call-field">
+          <span class="muted small">{{ p.name }} <code>{{ p.type }}</code></span>
+          {% if p.is_bool %}
+            <select name="{{ p.name }}">
+              <option value="true">true</option>
+              <option value="false" selected>false</option>
+            </select>
+          {% else %}
+            <input type="{{ 'number' if p.input_kind == 'number' else 'text' }}" name="{{ p.name }}" autocomplete="off" placeholder="{{ p.type }}">
+          {% endif %}
+        </label>
+        {% endfor %}
+        <div class="call-actions">
+          <button class="btn call-submit" type="submit">Call →</button>
+          <span class="call-status small muted"></span>
+        </div>
+      </form>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if funcs %}
+<section class="card">
+  <h2 class="card-title">All exported functions ({{ funcs|length }})</h2>
+  <details>
+    <summary class="muted small">show raw signatures</summary>
+    <table class="tbl">
+      <thead><tr><th>Name</th><th>Params</th><th>Returns</th></tr></thead>
+      <tbody>
+        {% for f in funcs %}
+        <tr>
+          <td class="mono">{{ f.FuncName or f.Name }}</td>
+          <td class="mono small">{{ f.Params | tojson if f.Params else "—" }}</td>
+          <td class="mono small">{{ f.Results | tojson if f.Results else "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endif %}
+
+{% if files %}
+<section class="card">
+  <h2 class="card-title">Files</h2>
+  <ul class="list mono small">
+    {% for f in files %}
+      <li><a href="/{{ net.id }}/realm_file/{{ pkg_path }}?name={{ f }}">{{ f }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if storage %}
+<section class="card">
+  <h2 class="card-title">Storage</h2>
+  <pre class="code">{{ storage | tojson(indent=2) }}</pre>
+</section>
+{% endif %}
+{% endblock %}

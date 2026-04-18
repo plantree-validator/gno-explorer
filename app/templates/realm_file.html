@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ file_name }} · {{ pkg_path }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="eyebrow muted"><a href="/{{ net.id }}/realms/{{ pkg_path }}">{{ pkg_path }}</a></div>
+  <h1 class="mono break">{{ file_name }}</h1>
+</section>
+<section class="card">
+  {% if file_name.endswith('.gno') or file_name.endswith('.go') %}
+    {{ content | gno_src | safe }}
+  {% else %}
+    <pre class="code">{{ content }}</pre>
+  {% endif %}
+</section>
+{% endblock %}

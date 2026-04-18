@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr, hashref %}
+{% block title %}Account · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="eyebrow muted">Account
+    {% if moniker %}<span class="pill blue small">validator</span>{% endif %}
+    {% if username %}<span class="pill green small">@{{ username }}</span>{% endif %}
+  </div>
+  <h1 style="font-size:22px">
+    {% if moniker %}{{ moniker }}
+    {% elif username %}@{{ username }}
+    {% else %}<span class="mono" style="font-size:18px">{{ address | short_addr(8,6) }}</span>
+    {% endif %}
+  </h1>
+  <div class="small" style="margin-top:6px">{{ addr(address, link=False) }}</div>
+  <div class="small muted" style="margin-top:4px">
+    Balance: <span class="mono">{{ balances | fmt_amount(net.display_denom, net.decimals) if balances else "0 " ~ net.display_denom }}</span>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Account data</h2>
+  {% if account %}
+    <pre class="code">{{ account | tojson(indent=2) }}</pre>
+  {% else %}
+    <div class="muted">Address not yet seen on-chain (unused account, balance empty).</div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">User realms ({{ realms|length }})</h2>
+  {% if realms %}
+  <ul class="list mono small">
+    {% for p in realms %}<li><a href="/{{ net.id }}/realms/{{ p }}">{{ p }}</a></li>{% endfor %}
+  </ul>
+  {% else %}
+    <div class="muted center small">no realms deployed under @{{ address | short_addr }}</div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">Recent transactions</h2>
+  {% if txs %}
+  <table class="tbl">
+    <thead><tr><th>Hash</th><th>Height</th></tr></thead>
+    <tbody>
+      {% for t in txs %}
+      <tr>
+        <td>{{ hashref(t.hash_hex, net_id=net.id, kind='tx') }}</td>
+        <td><a class="mono" href="/{{ net.id }}/blocks/{{ t.height }}">#{{ t.height }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center small">no transactions found in the recent scan window</div>{% endif %}
+</section>
+{% endblock %}

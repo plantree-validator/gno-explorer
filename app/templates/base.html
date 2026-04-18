@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ cfg.ui.theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}{{ cfg.ui.site_name }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/gnoland.svg">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <meta name="description" content="Gno.land block explorer">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <a class="brand" href="/{{ net.id if net else cfg.default_network().id }}/">
+        <img src="/static/img/gnoland.svg" alt="" width="28" height="28">
+        <span>{{ cfg.ui.site_name }}</span>
+      </a>
+
+      {% if net %}
+      <nav class="side-nav">
+        <a href="/{{ net.id }}/" class="{% if request.url.path == '/' ~ net.id ~ '/' %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="/{{ net.id }}/blocks" class="{% if '/blocks' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
+          <span>Blocks</span>
+        </a>
+        <a href="/{{ net.id }}/txs" class="{% if '/txs' in request.url.path or '/tx/' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>Transactions</span>
+        </a>
+        <a href="/{{ net.id }}/mempool" class="{% if '/mempool' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 10v6"/><path d="M4.2 4.2l4.3 4.3m7 7l4.3 4.3"/><path d="M1 12h6m10 0h6"/><path d="M4.2 19.8l4.3-4.3m7-7l4.3-4.3"/></svg>
+          <span>Mempool</span>
+        </a>
+        <a href="/{{ net.id }}/validators" class="{% if '/validators' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Validators</span>
+        </a>
+        <a href="/{{ net.id }}/consensus" class="{% if '/consensus' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 10v6"/><path d="M4.2 4.2l4.3 4.3m7 7l4.3 4.3"/><path d="M1 12h6m10 0h6"/></svg>
+          <span>Consensus</span>
+        </a>
+        <a href="/{{ net.id }}/realms" class="{% if '/realms' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>Realms</span>
+        </a>
+        <a href="/{{ net.id }}/stats" class="{% if '/stats' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Statistics</span>
+        </a>
+        <a href="/{{ net.id }}/rich-list" class="{% if '/rich-list' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19h12M6 15h12M6 11h8M6 7h6"/></svg>
+          <span>Rich list</span>
+        </a>
+        <a href="/{{ net.id }}/params" class="{% if '/params' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Params</span>
+        </a>
+        <a href="/{{ net.id }}/proposals" class="{% if '/proposals' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+          <span>Proposals</span>
+        </a>
+        <a href="/{{ net.id }}/tokens" class="{% if '/tokens' in request.url.path %}active{% endif %}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12"/><path d="M15 10a2 2 0 0 1 0 4"/></svg>
+          <span>Tokens</span>
+        </a>
+      </nav>
+      {% endif %}
+
+      <div class="side-foot">
+        <label class="side-label small muted">Network</label>
+        <select class="net-select" onchange="window.location.href='/'+this.value+'/'">
+          {% for n in networks %}
+            <option value="{{ n.id }}" {% if net and n.id == net.id %}selected{% endif %}>{{ n.name }}</option>
+          {% endfor %}
+        </select>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme" title="Toggle theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+          <span>Theme</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="topbar-right">
+          {% if net %}
+          <form class="topbar-search" action="/{{ net.id }}/search" method="get" role="search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input name="q" placeholder="height · tx hash · {{ net.bech32_prefix }}1… · gno.land/…" autocomplete="off" required>
+          </form>
+
+          <div class="wallet-widget" id="walletWidget"
+               data-net="{{ net.id }}" data-chain="{{ net.chain_id }}" data-net-name="{{ net.name }}"
+               data-denom="{{ net.display_denom }}" data-decimals="{{ net.decimals }}">
+            <button class="wallet-icon wallet-action" type="button"
+                    aria-haspopup="dialog" aria-expanded="false"
+                    aria-label="Wallet" title="Wallet">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
+            </button>
+
+            <div class="wallet-pop" role="dialog" aria-label="Wallet details" hidden>
+              <!-- Disconnected panel -->
+              <div class="wallet-pop-body wp-disconnected">
+                <div class="wp-title">No wallet connected</div>
+                <p class="small muted wp-hint">
+                  gno-explorer uses <a href="https://www.adena.app/" target="_blank" rel="noopener">Adena</a>
+                  to sign transactions (voting on proposals, calling realm functions).
+                </p>
+                <button class="wp-cta wp-connect" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
+                  Connect Adena Wallet
+                </button>
+                <div class="wp-footnote small muted">Current network: <span class="wp-net-name"></span> (<span class="mono wp-chain"></span>)</div>
+              </div>
+
+              <!-- Connected panel -->
+              <div class="wallet-pop-body wp-connected" hidden>
+                <div class="wp-head">
+                  <span class="wp-dot"></span>
+                  <div>
+                    <div class="wp-status-line">
+                      <span class="wp-status">Connected</span>
+                      <span class="wp-sep">·</span>
+                      <span class="wp-net-name"></span>
+                    </div>
+                    <div class="wp-chain mono small muted"></div>
+                  </div>
+                </div>
+
+                <div class="wp-row">
+                  <div class="wp-label">Address</div>
+                  <div class="wp-addr-row">
+                    <span class="mono small wp-addr-full break"></span>
+                    <button class="copy-btn wp-copy" type="button" aria-label="Copy address" title="Copy">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="wp-row wp-username-row" hidden>
+                  <div class="wp-label">Username</div>
+                  <div class="mono small wp-username"></div>
+                </div>
+
+                <div class="wp-row">
+                  <div class="wp-label">Balance</div>
+                  <div class="mono small wp-balance">—</div>
+                </div>
+
+                <div class="wp-actions">
+                  <a class="wp-btn wp-view" href="#">View account →</a>
+                  <button class="wp-btn wp-disconnect" type="button">Disconnect</button>
+                </div>
+
+                <div class="wp-warn small" hidden></div>
+              </div>
+            </div>
+          </div>
+          <div class="wallet-warn small muted" hidden></div>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="container">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="muted center small">
+        gno-explorer · <a href="/api/docs">API</a>{% if net %} · data from <code>{{ net.rpc_url }}</code>{% endif %}
+      </footer>
+    </div>
+  </div>
+
+  <div id="copyToast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/js/main.js"></script>
+  <script src="/static/js/wallet.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

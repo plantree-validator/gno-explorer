@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr, hashref %}
+{% block title %}Blocks · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Blocks</h1>
+  <div class="muted small">Showing {{ start }}–{{ end }} of {{ "{:,}".format(latest) }}</div>
+</section>
+
+<section class="card">
+  <table class="tbl">
+    <thead><tr><th>Height</th><th>Hash</th><th>Time</th><th>Txs</th><th>Proposer</th></tr></thead>
+    <tbody>
+      {% for m in blocks %}
+      <tr>
+        <td><a class="mono" href="/{{ net.id }}/blocks/{{ m.height }}">{{ "{:,}".format(m.height|int) }}</a></td>
+        <td>{{ hashref(m.hash, head=10, tail=6) }}</td>
+        <td class="muted small" title="{{ m.block_time | fmt_time }}">{{ m.block_time | rel_time }}</td>
+        <td>{{ m.num_txs }}</td>
+        <td>{{ addr(m.proposer, net_id=net.id, moniker=m.get('_proposer_moniker'), kind='validator') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="pager">
+    {% if next_end %}<a class="btn" href="/{{ net.id }}/blocks?height={{ next_end }}&page_size={{ page_size }}">← Newer</a>{% else %}<span class="btn disabled">← Newer</span>{% endif %}
+    {% if prev_end %}<a class="btn" href="/{{ net.id }}/blocks?height={{ prev_end }}&page_size={{ page_size }}">Older →</a>{% else %}<span class="btn disabled">Older →</span>{% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr %}
+{% block title %}Validators · {{ net.name }}{% endblock %}
+
+{% macro active_row(v) %}
+  <tr>
+    <td>
+      {{ addr(v.address, net_id=net.id, moniker=v._moniker, kind='validator') }}
+      {% if v.address == proposer %}<span class="pill blue small">proposer</span>{% endif %}
+    </td>
+    <td class="mono small">{{ ((v.pub_key or {}).get('@type') or '')|replace('/tm.PubKey','') }}</td>
+    <td class="mono">{{ v.voting_power or 0 }}</td>
+    <td>
+      {% set share = ((v.voting_power|int) / total_power) if total_power else 0 %}
+      <div class="bar"><span style="width: {{ (share * 100) | round(1) }}%"></span></div>
+      <span class="muted small">{{ (share * 100) | round(2) }}%</span>
+    </td>
+    <td>
+      {% if v._uptime_pct is none %}
+        <span class="muted small">indexing…</span>
+      {% else %}
+        <div class="bar"><span class="{% if v._uptime_pct > 95 %}accent-green{% elif v._uptime_pct > 80 %}accent-blue{% else %}accent-red{% endif %}" style="width: {{ v._uptime_pct | round(1) }}%"></span></div>
+        <span class="mono small">{{ v._uptime_pct | round(2) }}% <span class="muted">({{ v._signed }}/{{ v._checked }})</span></span>
+      {% endif %}
+    </td>
+  </tr>
+{% endmacro %}
+
+{% block content %}
+<section class="page-head">
+  <h1>Validators</h1>
+  <div class="muted small">
+    active {{ active|length }} ·
+    pending {{ pending|length }} ·
+    candidates {{ candidates|length }} ·
+    removed {{ inactive|length }} ·
+    height {{ height }} · uptime window {{ "{:,}".format(uptime_window) }} blocks
+  </div>
+  <div class="small muted" style="margin-top:4px">
+    Registry: <a class="mono" href="/{{ net.id }}/realms/{{ valopers_realm }}">{{ valopers_realm }}</a> ·
+    Governance: <a class="mono" href="/{{ net.id }}/realms/{{ gov_realm }}">{{ gov_realm }}</a>
+  </div>
+</section>
+
+<div class="tabs" role="tablist">
+  <button class="tab active" role="tab" data-target="tab-active">Active <span class="tab-count">{{ active|length }}</span></button>
+  <button class="tab" role="tab" data-target="tab-pending">Pending <span class="tab-count">{{ pending|length }}</span></button>
+  <button class="tab" role="tab" data-target="tab-candidates">Candidates <span class="tab-count">{{ candidates|length }}</span></button>
+  <button class="tab" role="tab" data-target="tab-removed">Removed <span class="tab-count">{{ inactive|length }}</span></button>
+</div>
+
+<!-- Active -->
+<section class="card tab-panel" id="tab-active">
+  {% if active %}
+  <table class="tbl">
+    <thead><tr><th>Validator</th><th>Pubkey</th><th>Voting power</th><th>Share</th><th>Uptime</th></tr></thead>
+    <tbody>{% for v in active %}{{ active_row(v) }}{% endfor %}</tbody>
+  </table>
+  {% else %}<div class="muted center small">no active validators returned</div>{% endif %}
+</section>
+
+<!-- Pending -->
+<section class="card tab-panel" id="tab-pending" hidden>
+  <div class="small muted" style="margin-bottom:10px">
+    Addresses referenced in open GovDAO proposals to add validators — waiting on a vote.
+  </div>
+  {% if pending %}
+  <table class="tbl">
+    <thead><tr><th>Validator</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for v in pending %}
+      <tr>
+        <td>{{ addr(v.address, net_id=net.id, moniker=v._moniker, kind='validator') }}</td>
+        <td><span class="pill blue small">pending governance</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center small">no open add-validator proposals found</div>{% endif %}
+</section>
+
+<!-- Candidates -->
+<section class="card tab-panel" id="tab-candidates" hidden>
+  <div class="small muted" style="margin-bottom:10px">
+    Registered on the <a class="mono" href="/{{ net.id }}/realms/{{ valopers_realm }}">valopers</a> registry
+    but not currently in the active set and not part of an open governance proposal.
+  </div>
+  {% if candidates %}
+  <table class="tbl">
+    <thead><tr><th>Validator</th><th>Profile owner</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for v in candidates %}
+      <tr>
+        <td>{{ addr(v.address, net_id=net.id, moniker=v._moniker, kind='validator') }}</td>
+        <td>{% if v.owner %}{{ addr(v.owner, net_id=net.id) }}{% else %}<span class="muted small">—</span>{% endif %}</td>
+        <td><span class="pill small">registered</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center small">no unlisted valoper profiles</div>{% endif %}
+</section>
+
+<!-- Removed / Inactive -->
+<section class="card tab-panel" id="tab-removed" hidden>
+  <div class="small muted" style="margin-bottom:10px">
+    Validators the indexer has seen in the active set previously but who are no longer there.
+  </div>
+  {% if inactive %}
+  <table class="tbl">
+    <thead><tr><th>Validator</th><th>Pubkey</th><th>Prev power</th><th>Last seen</th><th>Prior uptime</th></tr></thead>
+    <tbody>
+      {% for v in inactive %}
+      <tr>
+        <td>
+          {{ addr(v.address, net_id=net.id, moniker=v._moniker, kind='validator') }}
+          <span class="pill red small">removed</span>
+        </td>
+        <td class="mono small">{{ ((v.pub_key or {}).get('@type') or '')|replace('/tm.PubKey','') }}</td>
+        <td class="mono">{{ v.voting_power or 0 }}</td>
+        <td>{% if v.last_seen_height %}<span class="muted small">#{{ "{:,}".format(v.last_seen_height|int) }}</span>{% else %}<span class="muted small">—</span>{% endif %}</td>
+        <td>
+          {% if v._uptime_pct is none %}
+            <span class="muted small">—</span>
+          {% else %}
+            <div class="bar"><span class="accent-blue" style="width: {{ v._uptime_pct | round(1) }}%"></span></div>
+            <span class="mono small">{{ v._uptime_pct | round(2) }}%</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center small">no removed validators indexed yet</div>{% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const tabs = document.querySelectorAll('.tabs .tab');
+    const panels = document.querySelectorAll('.tab-panel');
+    const select = (target) => {
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.target === target));
+      panels.forEach(p => { p.hidden = p.id !== target; });
+    };
+    tabs.forEach(btn => btn.addEventListener('click', () => {
+      select(btn.dataset.target);
+      history.replaceState(null, '', '#' + btn.dataset.target);
+    }));
+    if (location.hash) select(location.hash.slice(1));
+  })();
+</script>
+{% endblock %}

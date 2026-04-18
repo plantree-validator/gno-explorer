@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr, hashref %}
+{% block title %}Mempool · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Mempool</h1>
+  <div class="muted small">{{ count }} unconfirmed tx{{ '' if count == 1 else 's' }} pending on {{ net.name }}</div>
+</section>
+
+<section class="card">
+  {% if error %}
+    <div class="muted center small">mempool RPC unavailable: {{ error }}</div>
+  {% elif pending %}
+  <table class="tbl">
+    <thead><tr><th>Hash</th><th>Msg</th><th>Caller</th><th>Realm</th><th>Func</th><th>Size</th></tr></thead>
+    <tbody>
+    {% for t in pending %}
+      <tr>
+        <td>{{ hashref(t.hash, net_id=net.id, kind='tx', head=12, tail=8) }}</td>
+        <td class="mono small">{{ t.type_url or '—' }}</td>
+        <td>{% if t.caller %}{{ addr(t.caller, net_id=net.id) }}{% else %}<span class="muted small">—</span>{% endif %}</td>
+        <td class="mono small">{% if t.pkg_path %}<a href="/{{ net.id }}/realms/{{ t.pkg_path }}">{{ t.pkg_path | short_hash(22,14) }}</a>{% else %}—{% endif %}</td>
+        <td class="mono small">{{ t.func or '—' }}</td>
+        <td class="mono right small">{{ t.size }}B</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="muted center small">no pending transactions</div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Honour the dashboard auto-refresh value if set.
+  const sec = parseInt(localStorage.getItem('gnoexp.refresh') || '10', 10);
+  if (sec > 0) setTimeout(() => location.reload(), sec * 1000);
+</script>
+{% endblock %}

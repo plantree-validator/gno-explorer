@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr, hashref %}
+{% block title %}{{ net.name }} · {{ cfg.ui.site_name }}{% endblock %}
+{% block content %}
+
+<div id="dashboard" data-net="{{ net.id }}" data-ws="{{ net.ws_url or '' }}" data-default-refresh="{{ cfg.ui.refresh_seconds }}"></div>
+
+<div class="refresh-bar">
+  <label class="muted small">Auto-refresh</label>
+  <select id="refreshInterval">
+    <option value="0">off</option>
+    <option value="5">5 s</option>
+    <option value="10">10 s</option>
+    <option value="15">15 s</option>
+    <option value="30">30 s</option>
+    <option value="60">60 s</option>
+  </select>
+  <span id="refreshCountdown" class="muted small"></span>
+</div>
+
+<section class="hero">
+  <div>
+    <div class="eyebrow">{{ net.name }} · <span class="mono">{{ chain_id }}</span></div>
+    <h1>
+      {% if catching_up %}<span class="dot orange" title="catching up"></span>{% else %}<span class="dot green"></span>{% endif %}
+      Block #{{ "{:,}".format(latest_height) }}
+    </h1>
+    <div class="muted small">{{ block_time | fmt_time }} · {{ block_time | rel_time }}</div>
+    {% if indexer_indexed is not none %}
+    <div class="small muted" style="margin-top:6px">
+      Indexer: #{{ "{:,}".format(indexer_indexed) }} /
+      #{{ "{:,}".format(indexer_tip or latest_height) }}
+      {% set lag = (indexer_tip or latest_height) - indexer_indexed %}
+      {% if lag > 0 %}<span class="pill {% if lag < 50 %}green{% elif lag < 500 %}blue{% else %}red{% endif %} small">lag {{ lag }}</span>{% else %}<span class="pill green small">synced</span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-label">Validators</div><div class="stat-value">{{ validator_count }}</div></div>
+    <div class="stat"><div class="stat-label">Peers</div><div class="stat-value">{{ peer_count }}</div></div>
+    <div class="stat"><div class="stat-label">Node</div><div class="stat-value mono small">{{ node_version or "—" }}</div></div>
+    <div class="stat"><div class="stat-label">App hash</div><div class="stat-value mono small">{{ last_app_hash_hex | short_hash(8,6) }}</div></div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head">
+      <h2>Latest blocks
+        <span id="liveIndicator" class="live-indicator" title="live via websocket">
+          <span class="live-dot" id="liveDot"></span>
+        </span>
+      </h2>
+      <a class="muted small" href="/{{ net.id }}/blocks">View all →</a>
+    </div>
+    <table class="tbl" id="liveBlocks">
+      <thead><tr><th>Height</th><th>Time</th><th>Txs</th><th>Proposer</th></tr></thead>
+      <tbody>
+      {% for m in recent_blocks %}
+        <tr>
+          <td><a class="mono" href="/{{ net.id }}/blocks/{{ m.height }}">{{ "{:,}".format(m.height|int) }}</a></td>
+          <td class="muted small" title="{{ m.block_time | fmt_time }}">{{ m.block_time | rel_time }}</td>
+          <td>{{ m.num_txs }}</td>
+          <td>{{ addr(m.proposer, net_id=net.id, moniker=m.get('_proposer_moniker'), kind='validator') }}</td>
+        </tr>
+      {% endfor %}
+      {% if not recent_blocks %}
+        <tr><td colspan="4" class="muted center">no blocks yet</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Latest transactions</h2>
+      <a class="muted small" href="/{{ net.id }}/txs">View all →</a>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Hash</th><th>Height</th><th>Func</th><th></th></tr></thead>
+      <tbody>
+      {% for t in recent_txs %}
+        <tr>
+          <td>{{ hashref(t.hash, net_id=net.id, kind='tx') }}</td>
+          <td><a class="mono" href="/{{ net.id }}/blocks/{{ t.height }}">{{ "{:,}".format(t.height) }}</a></td>
+          <td class="mono small">
+            {% if t.pkg_path %}<a href="/{{ net.id }}/realms/{{ t.pkg_path }}">{{ t.pkg_path | short_hash(14,10) }}</a>{% endif %}
+            {% if t.func %}·{{ t.func }}{% endif %}
+          </td>
+          <td>{% if t.success is defined and t.success %}<span class="pill green small">ok</span>{% elif t.success is defined and not t.success %}<span class="pill red small">fail</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      {% if not recent_txs %}
+        <tr><td colspan="4" class="muted center">no indexed transactions yet</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  (() => {
+    const KEY = 'gnoexp.refresh';
+    const dashboard = document.getElementById('dashboard');
+    const select = document.getElementById('refreshInterval');
+    const counter = document.getElementById('refreshCountdown');
+    const defaultSec = parseInt(dashboard?.dataset.defaultRefresh || '0', 10);
+    const stored = localStorage.getItem(KEY);
+    const initial = stored !== null ? parseInt(stored, 10) : defaultSec;
+
+    // Snap initial to one of the available options.
+    const options = [...select.options].map(o => parseInt(o.value, 10));
+    const chosen = options.includes(initial) ? initial
+                 : (initial >= 60 ? 60 : initial >= 30 ? 30 : initial >= 15 ? 15 : initial >= 10 ? 10 : initial >= 5 ? 5 : 0);
+    select.value = String(chosen);
+
+    let timer, cdTimer, remaining = chosen, currentSec = chosen, paused = false;
+    const clearAll = () => { clearTimeout(timer); clearInterval(cdTimer); timer = null; cdTimer = null; };
+    const schedule = (sec) => {
+      clearAll();
+      currentSec = sec;
+      paused = false;
+      if (sec > 0) {
+        remaining = sec;
+        counter.textContent = `next in ${remaining}s`;
+        cdTimer = setInterval(() => {
+          remaining = Math.max(0, remaining - 1);
+          counter.textContent = `next in ${remaining}s`;
+        }, 1000);
+        timer = setTimeout(() => location.reload(), sec * 1000);
+      } else {
+        counter.textContent = 'off';
+      }
+    };
+    // live.js calls these when the WebSocket connects / disconnects.
+    window.__gnoReloadPause = () => {
+      if (paused) return;
+      paused = true;
+      clearAll();
+      counter.textContent = 'live';
+    };
+    window.__gnoReloadResume = () => {
+      if (!paused) return;
+      schedule(currentSec);
+    };
+
+    select.addEventListener('change', () => {
+      const v = parseInt(select.value, 10);
+      localStorage.setItem(KEY, String(v));
+      schedule(v);
+    });
+    schedule(chosen);
+  })();
+</script>
+<script src="/static/js/live.js"></script>
+{% endblock %}

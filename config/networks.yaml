@@ -1,0 +1,50 @@
+# gno-explorer network configuration
+# Mounted read-only into the container at /app/config/networks.yaml.
+# Edit in place and `docker compose restart` to apply.
+
+networks:
+  # Betanet — primary production network (chain_id "gnoland1").
+  # Referred to as "beta-mainnet" in the gno docs.
+  - id: betanet
+    name: Gno.land Betanet
+    chain_id: gnoland1
+    rpc_url: https://rpc.gno.land
+    ws_url: wss://rpc.gno.land/websocket
+    bech32_prefix: g
+    denom: ugnot
+    display_denom: GNOT
+    decimals: 6
+    logo: /static/img/gnoland.svg
+    default: true
+
+  # Test11 — latest released testnet (Feb 2025).
+  - id: test11
+    name: Gno.land Testnet 11
+    chain_id: test11
+    rpc_url: https://rpc.test11.testnets.gno.land
+    ws_url: wss://rpc.test11.testnets.gno.land/websocket
+    bech32_prefix: g
+    denom: ugnot
+    display_denom: GNOT
+    decimals: 6
+    logo: /static/img/gnoland.svg
+
+  # Staging — rolling testnet tracking master. Archives + replays history.
+  - id: staging
+    name: Gno.land Staging
+    chain_id: staging
+    rpc_url: https://rpc.staging.gno.land
+    ws_url: wss://rpc.staging.gno.land/websocket
+    bech32_prefix: g
+    denom: ugnot
+    display_denom: GNOT
+    decimals: 6
+    logo: /static/img/gnoland.svg
+
+# UI settings
+ui:
+  site_name: Gno Explorer
+  theme: auto           # auto | light | dark
+  items_per_page: 25
+  refresh_seconds: 6    # dashboard refresh interval, 0 to disable
+  recent_blocks: 12     # blocks shown on the dashboard

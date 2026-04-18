@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr %}
+{% block title %}Prop #{{ proposal.id }} · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="eyebrow muted">
+    <a href="/{{ net.id }}/proposals">Proposals</a> · #{{ proposal.id }}
+    {% if 'ACCEPT' in proposal.status %}<span class="pill green small">{{ proposal.status }}</span>
+    {% elif 'REJECT' in proposal.status or 'FAIL' in proposal.status %}<span class="pill red small">{{ proposal.status }}</span>
+    {% elif 'ACTIVE' in proposal.status or 'OPEN' in proposal.status %}<span class="pill blue small">{{ proposal.status }}</span>
+    {% else %}<span class="pill small">{{ proposal.status }}</span>{% endif %}
+  </div>
+  <h1>{{ proposal.title }}</h1>
+  <div class="small muted">
+    Author:
+    {% if proposal.author_addr %}{{ addr(proposal.author_addr, net_id=net.id) }}{% else %}<span class="mono">{{ proposal.author }}</span>{% endif %}
+    {% if proposal.tiers %}· Tiers: <span class="mono">{{ proposal.tiers }}</span>{% endif %}
+  </div>
+</section>
+
+<div class="hero-stats" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-label">Status</div><div class="stat-value">{{ proposal.status or '—' }}</div></div>
+  <div class="stat"><div class="stat-label">YES</div><div class="stat-value" style="color:var(--accent-strong)">{% if proposal.yes_pct is not none %}{{ proposal.yes_pct }}%{% else %}—{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">NO</div><div class="stat-value" style="color:var(--danger)">{% if proposal.no_pct is not none %}{{ proposal.no_pct }}%{% else %}—{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">Voters</div><div class="stat-value">{{ voters|length }}</div></div>
+</div>
+
+{% if proposal.yes_pct is not none and proposal.no_pct is not none %}
+<section class="card">
+  <h2 class="card-title">Tally</h2>
+  <div class="tally-bar" title="YES {{ proposal.yes_pct }}% · NO {{ proposal.no_pct }}%">
+    <div class="tally-yes" style="width: {{ proposal.yes_pct | round(1) }}%"></div>
+    <div class="tally-no"  style="width: {{ proposal.no_pct  | round(1) }}%"></div>
+  </div>
+  <div class="small muted" style="margin-top:6px">YES {{ proposal.yes_pct }}% · NO {{ proposal.no_pct }}%
+    · YES count: {{ tallies.YES }} · NO count: {{ tallies.NO }} · ABSTAIN: {{ tallies.ABSTAIN }}
+  </div>
+</section>
+{% endif %}
+
+{% if proposal.body %}
+<section class="card">
+  <h2 class="card-title">Description</h2>
+  <div class="rendered markdown">{{ proposal.body | md(net.id) | safe }}</div>
+</section>
+{% endif %}
+
+<section class="card vote-card"
+  data-net="{{ net.id }}"
+  data-chain="{{ net.chain_id }}"
+  data-realm="{{ gov_realm }}"
+  data-func="{{ gov_vote_func }}"
+  data-memberstore="{{ gov_memberstore_realm }}"
+  data-pid="{{ proposal.id }}"
+  data-members="{{ member_tiers.keys() | list | join(' ') }}"
+  data-member-tiers="{% for a, t in member_tiers.items() %}{{ a }}:{{ t }}{% if not loop.last %},{% endif %}{% endfor %}">
+  <h2 class="card-title">Cast vote</h2>
+  <div class="vote-hint small muted" style="margin-bottom:8px">
+    Only <a href="/{{ net.id }}/realms/{{ gov_memberstore_realm }}">GovDAO members</a>
+    can vote on proposals ({{ members|length }} member{{ '' if members|length == 1 else 's' }}).
+    Requires <a href="https://www.adena.app/" rel="noopener" target="_blank">Adena wallet</a>.
+  </div>
+  <div class="vote-gate small" hidden></div>
+  <div class="vote-buttons" role="group" aria-label="Vote on proposal">
+    <button class="btn vote-btn" data-option="YES" disabled>Vote YES</button>
+    <button class="btn vote-btn" data-option="NO" disabled>Vote NO</button>
+    <button class="btn vote-btn" data-option="ABSTAIN" disabled>Abstain</button>
+  </div>
+  <div class="vote-status small" hidden style="margin-top:10px"></div>
+</section>
+
+{% if voters %}
+<section class="card">
+  <h2 class="card-title">Voters ({{ voters|length }})</h2>
+  <div class="vote-columns">
+    {% for opt, cls in [('YES','green'), ('NO','red'), ('ABSTAIN','blue')] %}
+      <div class="vote-col vote-col-{{ cls }}">
+        <div class="vote-col-head">
+          <span class="pill {{ cls }} small">{{ opt }}</span>
+          <span class="muted small">{{ tallies[opt] }} vote{{ '' if tallies[opt] == 1 else 's' }}</span>
+        </div>
+        {% if grouped_votes[opt] %}
+          <ul class="vote-col-list">
+            {% for v in grouped_votes[opt] %}
+              <li>
+                <div class="voter">
+                  {% if v.address %}
+                    {{ addr(v.address, net_id=net.id, moniker=monikers.get(v.address)) }}
+                  {% else %}
+                    <span class="mono small muted" title="unresolved username">—</span>
+                  {% endif %}
+                  {% if v.username %}<span class="user-tag small">@{{ v.username }}</span>{% endif %}
+                </div>
+                <span class="muted small tier-tag">{{ v.tier }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="muted center small" style="padding:10px 0">—</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">Raw</h2>
+  <details>
+    <summary class="muted small">Raw render output</summary>
+    <pre class="code">{{ raw_detail }}</pre>
+  </details>
+</section>
+{% endblock %}

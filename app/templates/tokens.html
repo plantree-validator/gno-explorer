@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Tokens · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Tokens</h1>
+  <div class="muted small">
+    {{ rows|length }} GRC20 token{{ '' if rows|length == 1 else 's' }} registered on
+    <a class="mono" href="/{{ net.id }}/realms/{{ registry_realm }}">{{ registry_realm }}</a>
+  </div>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table class="tbl">
+    <thead><tr>
+      <th>Symbol</th><th>Name</th><th>Realm</th><th class="right">Decimals</th><th class="right">Total supply</th><th class="right">Holders</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows %}
+      {% set ref = row.ref %}
+      {% set info = row.info %}
+      {% set path = (ref.pkg_path ~ ':' ~ ref.symbol) if ref.is_factory else ref.pkg_path %}
+      <tr>
+        <td class="mono"><a href="/{{ net.id }}/tokens/{{ path }}">{{ info.symbol or ref.symbol or '—' }}</a></td>
+        <td>{{ info.name or ref.name }}</td>
+        <td class="mono small"><a href="/{{ net.id }}/realms/{{ ref.pkg_path }}">{{ ref.pkg_path | short_hash(22,14) }}</a>{% if ref.is_factory %}<span class="muted">.{{ ref.symbol }}</span>{% endif %}</td>
+        <td class="mono right">{% if info.decimals is not none %}{{ info.decimals }}{% else %}—{% endif %}</td>
+        <td class="mono right">{% if info.total_supply %}{{ info.total_supply }}{% else %}—{% endif %}</td>
+        <td class="mono right">{% if info.known_accounts is not none %}{{ info.known_accounts }}{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center">no GRC20 tokens registered</div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+x-db-env: &db-env
+  PGHOST: postgres
+  PGPORT: "5432"
+  PGUSER: ${POSTGRES_USER:-gno}
+  PGPASSWORD: ${POSTGRES_PASSWORD:-gno}
+  PGDATABASE: ${POSTGRES_DB:-gno_explorer}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gno-explorer-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gno}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gno}
+      POSTGRES_DB: ${POSTGRES_DB:-gno_explorer}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gno} -d ${POSTGRES_DB:-gno_explorer}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  explorer:
+    build: .
+    image: ${EXPLORER_IMAGE:-gno-explorer:latest}
+    container_name: gno-explorer
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *db-env
+      CONFIG_PATH: ${CONFIG_PATH:-/app/config/networks.yaml}
+    ports:
+      - "${BIND:-127.0.0.1}:${PORT:-18080}:8080"
+    volumes:
+      - "${CONFIG_FILE:-./config/networks.yaml}:${CONFIG_PATH:-/app/config/networks.yaml}:ro"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  indexer:
+    build: .
+    image: ${EXPLORER_IMAGE:-gno-explorer:latest}
+    container_name: gno-explorer-indexer
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *db-env
+      CONFIG_PATH: ${CONFIG_PATH:-/app/config/networks.yaml}
+      INDEXER_BACKFILL_BLOCKS: ${INDEXER_BACKFILL_BLOCKS:-20000}
+      INDEXER_BATCH_SIZE: ${INDEXER_BATCH_SIZE:-50}
+      INDEXER_POLL_SECS: ${INDEXER_POLL_SECS:-3}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - "${CONFIG_FILE:-./config/networks.yaml}:${CONFIG_PATH:-/app/config/networks.yaml}:ro"
+    command: ["python", "-m", "app.indexer"]
+
+volumes:
+  pgdata: {}

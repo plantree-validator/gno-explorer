@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr %}
+{% block title %}Rich list · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Rich list</h1>
+  <div class="muted small">
+    {{ tracked }} address{{ '' if tracked == 1 else 'es' }} tracked
+    ({{ nonzero }} with a non-zero balance)
+    · harvested from validators · GovDAO members · valoper owners · recent tx callers
+    {% if newest %}· last refresh {{ newest | string | rel_time }}{% endif %}
+  </div>
+</section>
+
+<div class="hero-stats" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-label">Tracked addresses</div><div class="stat-value">{{ "{:,}".format(tracked) }}</div></div>
+  <div class="stat"><div class="stat-label">Non-zero</div><div class="stat-value">{{ "{:,}".format(nonzero) }}</div></div>
+  <div class="stat"><div class="stat-label">Sum of tracked balances</div><div class="stat-value mono">{{ (total|string ~ "ugnot") | fmt_amount(net.display_denom, net.decimals) }}</div></div>
+</div>
+
+<section class="card">
+  {% if rows %}
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Address</th><th class="right">Balance</th><th>Raw</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr{% if not r.ugnot %} class="muted"{% endif %}>
+        <td class="mono right">{{ loop.index }}</td>
+        <td>{{ addr(r.address, net_id=net.id, moniker=r.validator_moniker) }}</td>
+        <td class="right mono">{{ (r.ugnot|string ~ "ugnot") | fmt_amount(net.display_denom, net.decimals) }}</td>
+        <td class="mono small muted">{{ r.raw or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="muted center small">no balances indexed yet — indexer is warming up</div>
+  {% endif %}
+</section>
+
+{% if nonzero == 0 and tracked > 0 %}
+<section class="card" style="margin-top:10px">
+  <div class="muted small">
+    All tracked addresses currently hold zero <code>{{ net.denom }}</code>. On gno.land
+    validators are admitted via GovDAO — they don't need to stake — so their balances
+    can legitimately be 0. On active testnets you'll see real balances under tx callers
+    and faucet-funded accounts.
+  </div>
+</section>
+{% endif %}
+{% endblock %}

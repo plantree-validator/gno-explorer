@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ status }} · {{ cfg.ui.site_name }}{% endblock %}
+{% block content %}
+<section class="card center">
+  <h1>{{ status }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn" href="/">Go home</a>
+</section>
+{% endblock %}

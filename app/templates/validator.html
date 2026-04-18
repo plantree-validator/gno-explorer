@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr %}
+{% block title %}{{ moniker or (validator.address | short_addr) }} · Validator · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="eyebrow muted">Validator
+    {% if is_active %}<span class="pill green small">active</span>{% else %}<span class="pill red small">inactive</span>{% endif %}
+  </div>
+  {% if moniker %}
+    <h1>{{ moniker }}</h1>
+    <div class="small" style="margin-top:4px">{{ addr(validator.address, link=False) }}</div>
+  {% else %}
+    <h1 class="mono" style="font-size:20px">{{ validator.address }}</h1>
+    <div class="small muted">no profile registered on valopers</div>
+  {% endif %}
+</section>
+
+<div class="hero-stats" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-label">Voting power</div><div class="stat-value">{{ validator.voting_power }}</div></div>
+  <div class="stat"><div class="stat-label">Share</div><div class="stat-value">{{ ((validator.voting_power|int) / total_power * 100) | round(2) if total_power else 0 }}%</div></div>
+  <div class="stat"><div class="stat-label">Uptime (last {{ "{:,}".format(uptime.window) }})</div><div class="stat-value">{% if uptime.pct is none %}<span class="muted small">no data</span>{% else %}{{ uptime.pct | round(2) }}%{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">Blocks proposed</div><div class="stat-value">{{ "{:,}".format(proposed_total) }}</div></div>
+</div>
+
+<section class="card">
+  <h2 class="card-title">Identity</h2>
+  <dl class="kv">
+    {% if moniker %}<dt>Moniker</dt><dd>{{ moniker }}</dd>{% endif %}
+    <dt>Consensus addr</dt><dd>{{ addr(validator.address, link=False) }}</dd>
+    <dt>Pubkey type</dt><dd class="mono small">{{ (validator.pub_key or {}).get('@type') or '—' }}</dd>
+    <dt>Pubkey value</dt><dd class="mono small break">{{ (validator.pub_key or {}).get('value') or '—' }}</dd>
+    <dt>Proposer priority</dt><dd class="mono">{{ validator.proposer_priority }}</dd>
+    {% if stored %}
+      <dt>First seen</dt><dd class="mono">#{{ stored.first_seen_height or '—' }}</dd>
+      <dt>Last seen</dt><dd class="mono">#{{ stored.last_seen_height or '—' }}</dd>
+      {% if stored.moniker_updated_at %}<dt>Profile updated</dt><dd class="muted small">{{ stored.moniker_updated_at | string }}</dd>{% endif %}
+    {% endif %}
+    <dt>Queried at</dt><dd class="mono">#{{ height }}</dd>
+  </dl>
+</section>
+
+{% if description %}
+<section class="card">
+  <h2 class="card-title">Profile (from valopers realm)</h2>
+  <div class="rendered markdown">{{ description | md(net.id) | safe }}</div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">Signing activity</h2>
+  {% if uptime.checked %}
+    <div class="small muted" style="margin-bottom:8px">Signed {{ uptime.signed }} of last {{ uptime.checked }} blocks in window ({{ "{:,}".format(uptime.window) }}).</div>
+    <div class="bar" style="width:100%; height:8px">
+      <span class="{% if uptime.pct > 95 %}accent-green{% elif uptime.pct > 80 %}accent-blue{% else %}accent-red{% endif %}" style="width: {{ uptime.pct | round(2) }}%"></span>
+    </div>
+    {% if recent_sigs %}
+    <div class="sig-strip" title="Most recent 100 blocks (left=newest).">
+      {% for s in recent_sigs %}
+        <span class="sig-cell {% if s.signed %}ok{% else %}miss{% endif %}" title="#{{ s.height }} {% if s.signed %}signed{% else %}missed{% endif %}"></span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="muted center small">indexer has not yet covered enough blocks</div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">Recently proposed blocks</h2>
+  {% if proposed_recent %}
+  <table class="tbl">
+    <thead><tr><th>Height</th><th>Time</th><th>Txs</th></tr></thead>
+    <tbody>
+      {% for m in proposed_recent %}
+      <tr>
+        <td><a class="mono" href="/{{ net.id }}/blocks/{{ m.height }}">#{{ m.height }}</a></td>
+        <td class="muted small">{{ m.block_time | rel_time }}</td>
+        <td>{{ m.num_txs }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center small">no proposed blocks in the indexer window</div>{% endif %}
+</section>
+{% endblock %}

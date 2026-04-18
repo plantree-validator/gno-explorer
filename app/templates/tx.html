@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr, hashref %}
+{% block title %}Tx · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="eyebrow muted">Transaction</div>
+  <h1 class="mono" style="font-size:18px">{{ hashref(tx_hash, head=20, tail=16) }}</h1>
+  <div class="small">
+    {% if success %}<span class="pill green">success</span>{% else %}<span class="pill red">failed</span>{% endif %}
+    · in block <a class="mono" href="/{{ net.id }}/blocks/{{ height }}">#{{ height }}</a>
+    · index {{ index }}
+    {% if block_time %}· {{ block_time | fmt_time }}{% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Summary</h2>
+  <dl class="kv">
+    <dt>Height</dt><dd class="mono">{{ height }}</dd>
+    <dt>Index</dt><dd class="mono">{{ index }}</dd>
+    <dt>Gas wanted</dt><dd class="mono">{{ gas_wanted }}</dd>
+    <dt>Gas used</dt><dd class="mono">{{ gas_used }}</dd>
+    {% if log %}<dt>Log</dt><dd class="mono small break">{{ log }}</dd>{% endif %}
+  </dl>
+</section>
+
+{% if parsed and parsed.messages %}
+<section class="card">
+  <h2 class="card-title">Messages ({{ parsed.messages|length }})</h2>
+  {% for m in parsed.messages %}
+  <div class="msg">
+    <div class="msg-head">
+      <span class="pill blue mono">{{ m.type_url or ("unknown (" ~ m.raw_prefix ~ ")") }}</span>
+    </div>
+    <dl class="kv">
+      {% if m.caller %}<dt>Caller</dt><dd>{{ addr(m.caller, net_id=net.id) }}</dd>{% endif %}
+      {% if m.creator %}<dt>Creator</dt><dd>{{ addr(m.creator, net_id=net.id) }}</dd>{% endif %}
+      {% if m.from_addr %}<dt>From</dt><dd>{{ addr(m.from_addr, net_id=net.id) }}</dd>{% endif %}
+      {% if m.to_addr %}<dt>To</dt><dd>{{ addr(m.to_addr, net_id=net.id) }}</dd>{% endif %}
+      {% if m.amount %}<dt>Amount</dt><dd class="mono">{{ m.amount | fmt_amount(net.display_denom, net.decimals) }}</dd>{% endif %}
+      {% if m.pkg_path %}<dt>Package</dt><dd class="mono"><a href="/{{ net.id }}/realms/{{ m.pkg_path }}">{{ m.pkg_path }}</a></dd>{% endif %}
+      {% if m.func %}<dt>Function</dt><dd class="mono">{{ m.func }}</dd>{% endif %}
+      {% if m.args %}<dt>Args</dt><dd><ul class="list">{% for a in m.args %}<li class="mono small">{{ a }}</li>{% endfor %}</ul></dd>{% endif %}
+      {% if m.send %}<dt>Send</dt><dd class="mono">{{ m.send | fmt_amount(net.display_denom, net.decimals) }}</dd>{% endif %}
+      {% if m.max_deposit %}<dt>Max deposit</dt><dd class="mono">{{ m.max_deposit | fmt_amount(net.display_denom, net.decimals) }}</dd>{% endif %}
+      {% if m.package %}
+        <dt>Package</dt>
+        <dd>
+          <div class="mono small">name=<code>{{ m.package.name }}</code> · path=<code>{{ m.package.path }}</code></div>
+          {% if m.package.files %}
+          <details><summary class="muted small">{{ m.package.files|length }} file{{ '' if m.package.files|length == 1 else 's' }}</summary>
+          {% for f in m.package.files %}
+            <div class="mono small" style="margin-top:6px">— {{ f.name }}</div>
+            <pre class="code">{{ f.body }}</pre>
+          {% endfor %}
+          </details>
+          {% endif %}
+        </dd>
+      {% endif %}
+      {% if not (m.caller or m.creator or m.from_addr or m.to_addr or m.pkg_path or m.package) and m.raw_strings %}
+        <dt>Raw</dt>
+        <dd><ul class="list">{% for s in m.raw_strings[:20] %}<li class="mono small break">{{ s }}</li>{% endfor %}</ul></dd>
+      {% endif %}
+    </dl>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if parsed and (parsed.memo or parsed.fee or parsed.gas_wanted) %}
+<section class="card">
+  <h2 class="card-title">Envelope</h2>
+  <dl class="kv">
+    {% if parsed.memo %}<dt>Memo</dt><dd class="mono small break">{{ parsed.memo }}</dd>{% endif %}
+    {% if parsed.fee %}<dt>Fee</dt><dd class="mono">{{ parsed.fee | fmt_amount(net.display_denom, net.decimals) }}</dd>{% endif %}
+    {% if parsed.gas_wanted %}<dt>Gas wanted (tx)</dt><dd class="mono">{{ parsed.gas_wanted }}</dd>{% endif %}
+  </dl>
+</section>
+{% endif %}
+
+{% if events %}
+<section class="card">
+  <h2 class="card-title">Events</h2>
+  <pre class="code">{{ events | tojson(indent=2) }}</pre>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">Raw transaction</h2>
+  <details>
+    <summary class="muted small">show base64</summary>
+    <pre class="code break">{{ tx_b64 }}</pre>
+  </details>
+</section>
+{% endblock %}

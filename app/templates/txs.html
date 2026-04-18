@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr, hashref %}
+{% block title %}Transactions · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Transactions</h1>
+  <div class="muted small">
+    Showing {{ txs|length }} tx(s)
+    · source: <span class="pill small {% if source == 'db' %}green{% else %}blue{% endif %}">{{ source }}</span>
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" class="tx-filter">
+    <div class="tx-filter-row">
+      <label class="tx-fld">
+        <span class="muted small">Caller</span>
+        <input type="text" name="caller" value="{{ caller or '' }}" placeholder="g1…" class="mono">
+      </label>
+      <label class="tx-fld">
+        <span class="muted small">Realm</span>
+        <input type="text" name="pkg_path" value="{{ pkg_path or '' }}" placeholder="gno.land/r/…" class="mono">
+      </label>
+      <label class="tx-fld">
+        <span class="muted small">Function</span>
+        <input type="text" name="func" value="{{ func or '' }}" placeholder="e.g. CreateProposal" class="mono">
+      </label>
+      <label class="tx-fld">
+        <span class="muted small">Status</span>
+        <select name="status">
+          <option value="" {% if not status %}selected{% endif %}>any</option>
+          <option value="ok" {% if status == 'ok' %}selected{% endif %}>success</option>
+          <option value="fail" {% if status == 'fail' %}selected{% endif %}>failed</option>
+        </select>
+      </label>
+    </div>
+    <div class="tx-filter-row">
+      <label class="tx-fld">
+        <span class="muted small">From</span>
+        <input type="date" name="from_date" value="{{ from_date or '' }}">
+      </label>
+      <label class="tx-fld">
+        <span class="muted small">To</span>
+        <input type="date" name="to_date" value="{{ to_date or '' }}">
+      </label>
+      <label class="tx-fld">
+        <span class="muted small">Min gas used</span>
+        <input type="number" name="min_gas" value="{{ min_gas if min_gas is not none else '' }}" min="0" placeholder="0">
+      </label>
+      <label class="tx-fld">
+        <span class="muted small">Max gas used</span>
+        <input type="number" name="max_gas" value="{{ max_gas if max_gas is not none else '' }}" min="0" placeholder="∞">
+      </label>
+      <label class="tx-fld">
+        <span class="muted small">Limit</span>
+        <input type="number" name="limit" value="{{ limit }}" min="1" max="500">
+      </label>
+    </div>
+    <div class="tx-filter-row tx-filter-actions">
+      <button class="btn" type="submit">Apply</button>
+      <a class="btn" href="/{{ net.id }}/txs">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  {% if txs %}
+  <table class="tbl">
+    <thead><tr>
+      <th>Hash</th><th>Height</th><th>Caller</th><th>Realm</th>
+      <th>Func</th><th>Gas used</th><th>Status</th><th>Time</th>
+    </tr></thead>
+    <tbody>
+    {% for t in txs %}
+      <tr>
+        <td>{{ hashref(t.hash, net_id=net.id, kind='tx', head=12, tail=8) }}</td>
+        <td><a class="mono" href="/{{ net.id }}/blocks/{{ t.height }}">{{ "{:,}".format(t.height) }}</a></td>
+        <td>{% if t.caller %}{{ addr(t.caller, net_id=net.id) }}{% else %}<span class="muted small">—</span>{% endif %}</td>
+        <td class="mono small">{% if t.pkg_path %}<a href="/{{ net.id }}/realms/{{ t.pkg_path }}">{{ t.pkg_path | short_hash(18,12) }}</a>{% else %}—{% endif %}</td>
+        <td class="mono small">{{ t.func or "—" }}</td>
+        <td class="mono right small">{{ "{:,}".format(t.gas_used or 0) if t.gas_used is defined else "—" }}</td>
+        <td>{% if t.success %}<span class="pill green small">ok</span>{% elif t.success is false %}<span class="pill red small">fail</span>{% else %}—{% endif %}</td>
+        <td class="muted small">{% if t.block_time %}{{ t.block_time | rel_time }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="muted center">no transactions match the filter</div>{% endif %}
+</section>
+{% endblock %}

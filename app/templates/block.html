@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr, hashref %}
+{% block title %}Block #{{ header.height }} · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head row spaced">
+  <div>
+    <div class="eyebrow muted">Block</div>
+    <h1>#{{ "{:,}".format(header.height|int) }}</h1>
+    <div class="muted small">{{ header.time | fmt_time }} · {{ header.time | rel_time }}</div>
+  </div>
+  <div class="pager">
+    {% if prev_h %}<a class="btn" href="/{{ net.id }}/blocks/{{ prev_h }}">← Prev</a>{% else %}<span class="btn disabled">← Prev</span>{% endif %}
+    {% if next_h %}<a class="btn" href="/{{ net.id }}/blocks/{{ next_h }}">Next →</a>{% else %}<span class="btn disabled">Next →</span>{% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Header</h2>
+  <dl class="kv">
+    <dt>Chain</dt><dd class="mono">{{ header.chain_id }}</dd>
+    <dt>Height</dt><dd class="mono">{{ header.height }}</dd>
+    <dt>Time</dt><dd>{{ header.time | fmt_time }}</dd>
+    <dt>Proposer</dt><dd>{{ addr(header.proposer_address, net_id=net.id, kind='validator') }}</dd>
+    <dt>Txs</dt><dd>{{ num_txs }}</dd>
+    <dt>Last block</dt><dd>{{ hashref(header.last_block_id.hash | b64_hex, head=12, tail=8) }}</dd>
+    <dt>Validators hash</dt><dd>{{ hashref(header.validators_hash | b64_hex, head=12, tail=8) }}</dd>
+    <dt>App hash</dt><dd class="mono small break">{{ header.app_hash | b64_hex }}</dd>
+    <dt>Consensus</dt><dd>{{ hashref(header.consensus_hash | b64_hex, head=12, tail=8) }}</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Transactions ({{ num_txs }})</h2>
+  {% if txs %}
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Hash</th><th>Msg</th><th>Caller</th><th>Package</th><th>Func</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for t in txs %}
+      <tr>
+        <td>{{ t.index }}</td>
+        <td>{{ hashref(t.hash, net_id=net.id, kind='tx', head=10, tail=6) }}</td>
+        <td class="mono small">{{ t.msg_type or "—" }}</td>
+        <td>{% if t.caller %}{{ addr(t.caller, net_id=net.id) }}{% else %}—{% endif %}</td>
+        <td class="mono small">{% if t.pkg_path %}<a href="/{{ net.id }}/realms/{{ t.pkg_path }}">{{ t.pkg_path }}</a>{% else %}—{% endif %}</td>
+        <td class="mono small">{{ t.func or "—" }}</td>
+        <td>{% if t.success %}<span class="pill green small">ok</span>{% else %}<span class="pill red small" title="{{ t.log }}">fail</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="muted center">no transactions in this block</div>
+  {% endif %}
+</section>
+{% endblock %}

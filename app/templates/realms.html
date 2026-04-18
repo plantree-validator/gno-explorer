@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Realms · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Realms</h1>
+  <div class="muted small">{{ count }} path(s) matching <code>{{ prefix }}</code></div>
+</section>
+
+<section class="card">
+  <form method="get" class="filter-row">
+    <label class="muted small">Prefix</label>
+    <input name="prefix" value="{{ prefix }}" class="mono" placeholder="gno.land/r">
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <ul class="list mono small">
+    {% for p in paths %}
+      <li><a href="/{{ net.id }}/realms/{{ p }}">{{ p }}</a></li>
+    {% else %}
+      <li class="muted">no matches</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

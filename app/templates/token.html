@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ info.symbol or token_path }} · Token · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="eyebrow muted"><a href="/{{ net.id }}/tokens">Tokens</a> · GRC20</div>
+  <h1>
+    {% if info.symbol %}<span class="mono">{{ info.symbol }}</span>{% endif %}
+    {% if info.name %}<span class="muted" style="font-weight:400; margin-left:8px">{{ info.name }}</span>{% endif %}
+  </h1>
+  <div class="small muted" style="margin-top:4px">
+    Realm: <a class="mono" href="/{{ net.id }}/realms/{{ info.pkg_path }}">{{ info.pkg_path }}</a>
+  </div>
+</section>
+
+<div class="hero-stats" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-label">Symbol</div><div class="stat-value mono">{{ info.symbol or '—' }}</div></div>
+  <div class="stat"><div class="stat-label">Decimals</div><div class="stat-value">{% if info.decimals is not none %}{{ info.decimals }}{% else %}—{% endif %}</div></div>
+  <div class="stat"><div class="stat-label">Total supply</div><div class="stat-value mono">{{ info.total_supply or '—' }}</div></div>
+  <div class="stat"><div class="stat-label">Holders</div><div class="stat-value">{% if info.known_accounts is not none %}{{ info.known_accounts }}{% else %}—{% endif %}</div></div>
+</div>
+
+<section class="card">
+  <h2 class="card-title">Token render</h2>
+  <div class="rendered markdown">{{ info.raw_md | md(net.id) | safe }}</div>
+</section>
+{% endblock %}

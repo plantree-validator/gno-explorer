@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import addr %}
+{% block title %}Proposals · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Governance proposals</h1>
+  <div class="muted small">
+    {{ proposals|length }} proposals ·
+    realm <a class="mono" href="/{{ net.id }}/realms/{{ gov_realm }}">{{ gov_realm }}</a>
+  </div>
+</section>
+
+<section class="card">
+  {% if proposals %}
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Title</th><th>Author</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for p in proposals %}
+    <tr>
+      <td class="mono"><a href="/{{ net.id }}/proposals/{{ p.id }}">#{{ p.id }}</a></td>
+      <td><a href="/{{ net.id }}/proposals/{{ p.id }}">{{ p.title }}</a></td>
+      <td>
+        {% if p.author_addr %}
+          {{ addr(p.author_addr, net_id=net.id) }}
+        {% else %}
+          <span class="mono small">{{ p.author }}</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if 'ACCEPT' in p.status %}<span class="pill green">{{ p.status }}</span>
+        {% elif 'REJECT' in p.status or 'FAIL' in p.status %}<span class="pill red">{{ p.status }}</span>
+        {% elif 'ACTIVE' in p.status or 'OPEN' in p.status %}<span class="pill blue">{{ p.status }}</span>
+        {% else %}<span class="pill">{{ p.status }}</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="muted center">no proposals found at <code>{{ gov_realm }}</code></div>
+  {% endif %}
+</section>
+{% endblock %}

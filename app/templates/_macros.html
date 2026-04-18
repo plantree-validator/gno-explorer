@@ -1,0 +1,51 @@
+{#- Reusable UI helpers. -#}
+
+{%- macro addr(address, net_id=None, moniker=None, link=True, kind='account') -%}
+  {%- set short = (address or '') -%}
+  {%- if short|length > 10 -%}
+    {%- set short = short[:6] ~ '…' ~ short[-4:] -%}
+  {%- endif -%}
+  <span class="addr" data-addr="{{ address }}">
+    {%- if moniker -%}
+      <span class="addr-moniker">{{ moniker }}</span>
+    {%- endif -%}
+    {%- if link and net_id -%}
+      {%- if kind == 'validator' -%}
+        <a class="addr-text mono" href="/{{ net_id }}/validators/{{ address }}" title="{{ address }}">{{ short }}</a>
+      {%- else -%}
+        <a class="addr-text mono" href="/{{ net_id }}/accounts/{{ address }}" title="{{ address }}">{{ short }}</a>
+      {%- endif -%}
+    {%- else -%}
+      <span class="addr-text mono" title="{{ address }}">{{ short }}</span>
+    {%- endif -%}
+    <button type="button" class="copy-btn" data-copy="{{ address }}" aria-label="Copy address {{ address }}" title="Copy">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+        <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+      </svg>
+    </button>
+  </span>
+{%- endmacro -%}
+
+{%- macro hashref(hash_hex, net_id=None, kind='tx', head=8, tail=6) -%}
+  {%- set full = hash_hex or '' -%}
+  {%- set short = full -%}
+  {%- if full|length > head + tail + 1 -%}
+    {%- set short = full[:head] ~ '…' ~ full[-tail:] -%}
+  {%- endif -%}
+  <span class="addr" data-addr="{{ full }}">
+    {%- if net_id and kind == 'tx' -%}
+      <a class="addr-text mono" href="/{{ net_id }}/tx/{{ full }}" title="{{ full }}">{{ short }}</a>
+    {%- elif net_id and kind == 'block' -%}
+      <a class="addr-text mono" href="/{{ net_id }}/blocks/{{ full }}" title="{{ full }}">{{ short }}</a>
+    {%- else -%}
+      <span class="addr-text mono" title="{{ full }}">{{ short }}</span>
+    {%- endif -%}
+    <button type="button" class="copy-btn" data-copy="{{ full }}" aria-label="Copy {{ full }}" title="Copy">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+        <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+      </svg>
+    </button>
+  </span>
+{%- endmacro -%}

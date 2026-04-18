@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Chain params · {{ net.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Chain parameters</h1>
+  <div class="muted small">{{ net.name }} · <span class="mono">{{ net.chain_id }}</span></div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Node</h2>
+  <dl class="kv">
+    <dt>Network</dt><dd class="mono">{{ (status.node_info or {}).network }}</dd>
+    <dt>Node version</dt><dd class="mono">{{ (status.node_info or {}).version }}</dd>
+    <dt>Software</dt><dd class="mono">{{ (status.node_info or {}).software or '—' }}</dd>
+    <dt>Latest height</dt><dd class="mono">{{ (status.sync_info or {}).latest_block_height or '—' }}</dd>
+    <dt>Catching up</dt><dd class="mono">{{ (status.sync_info or {}).catching_up }}</dd>
+    <dt>RPC</dt><dd class="mono small break"><a href="{{ net.rpc_url }}" target="_blank" rel="noopener">{{ net.rpc_url }}</a></dd>
+    {% if net.ws_url %}<dt>WebSocket</dt><dd class="mono small break">{{ net.ws_url }}</dd>{% endif %}
+  </dl>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Version set</h2>
+  <table class="tbl">
+    <thead><tr><th>Component</th><th>Version</th></tr></thead>
+    <tbody>
+      {% for v in (status.node_info or {}).get('version_set', []) %}
+      <tr><td class="mono">{{ v.Name }}</td><td class="mono">{{ v.Version or '—' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if cparams %}
+<section class="card">
+  <h2 class="card-title">Consensus parameters</h2>
+  <dl class="kv">
+    <dt>Block max bytes</dt><dd class="mono">{{ (cparams.consensus_params or {}).get('block', {}).get('max_bytes', '—') }}</dd>
+    <dt>Block max gas</dt><dd class="mono">{{ (cparams.consensus_params or {}).get('block', {}).get('max_gas', '—') }}</dd>
+    <dt>Evidence age</dt><dd class="mono">{{ (cparams.consensus_params or {}).get('evidence', {}).get('max_age_duration', '—') }}</dd>
+    <dt>Validator pubkey types</dt><dd class="mono small">{{ (cparams.consensus_params or {}).get('validator', {}).get('pub_key_types', []) | join(', ') or '—' }}</dd>
+  </dl>
+  <details>
+    <summary class="muted small">raw</summary>
+    <pre class="code">{{ cparams | tojson(indent=2) }}</pre>
+  </details>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">Governance</h2>
+  <dl class="kv">
+    <dt>GovDAO realm</dt><dd class="mono"><a href="/{{ net.id }}/realms/{{ net.gov_realm }}">{{ net.gov_realm }}</a></dd>
+    <dt>Member store</dt><dd class="mono"><a href="/{{ net.id }}/realms/{{ net.gov_memberstore_realm }}">{{ net.gov_memberstore_realm }}</a></dd>
+    <dt>Valopers registry</dt><dd class="mono"><a href="/{{ net.id }}/realms/{{ net.valopers_realm }}">{{ net.valopers_realm }}</a></dd>
+    <dt>Supermajority</dt><dd class="mono">{% if supermajority is not none %}{{ supermajority }}%{% else %}—{% endif %}</dd>
+    <dt>Vote func</dt><dd class="mono">{{ net.gov_vote_func }}</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Gas</h2>
+  <dl class="kv">
+    {% if gas_price %}
+      <dt>Last gas price</dt><dd class="mono">{{ gas_price | tojson }}</dd>
+    {% else %}
+      <dt>Last gas price</dt><dd class="muted">—</dd>
+    {% endif %}
+    <dt>Denom</dt><dd class="mono">{{ net.denom }}</dd>
+    <dt>Display denom</dt><dd class="mono">{{ net.display_denom }} ({{ net.decimals }} decimals)</dd>
+  </dl>
+</section>
+
+{% if abci %}
+<section class="card">
+  <h2 class="card-title">ABCI info</h2>
+  <details>
+    <summary class="muted small">raw</summary>
+    <pre class="code">{{ abci | tojson(indent=2) }}</pre>
+  </details>
+</section>
+{% endif %}
+{% endblock %}
